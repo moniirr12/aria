@@ -1,5 +1,5 @@
 // Made by build.js. A new version is fetched in the background and used the next time aria opens
-const V='aria-80f5e81f51a3',FILES=["./","fonts.css","manifest.webmanifest","icon-192.png","icon-512.png","icon-mask.png","fonts/fa-solid.woff2","fonts/inter-latin-ext.woff2","fonts/inter-latin.woff2","fonts/noto-music.woff2"];
+const V='aria-3b190cfc0103',FILES=["./","about.html","fonts.css","manifest.webmanifest","icon-192.png","icon-512.png","icon-mask.png","fonts/fa-solid.woff2","fonts/inter-latin-ext.woff2","fonts/inter-latin.woff2","fonts/noto-music.woff2","about/notes-dark.webp","about/notes-light.webp","about/score-dark.webp","about/score-light.webp","about/songs-dark.webp","about/songs-light.webp"];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('aria-')&&x!=V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
-self.addEventListener('fetch',e=>{if(e.request.method=='GET'&&new URL(e.request.url).origin==location.origin)e.respondWith(caches.match(e.request.mode=='navigate'?'./':e.request).then(r=>r||fetch(e.request)))});
+self.addEventListener('fetch',e=>{if(e.request.method=='GET'&&new URL(e.request.url).origin==location.origin)e.respondWith(caches.match(e.request.mode=='navigate'&&!e.request.url.includes('/about.html')?'./':e.request).then(r=>r||fetch(e.request)))});
