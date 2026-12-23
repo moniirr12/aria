@@ -188,7 +188,7 @@ const NAMES=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'],BLA
 // ---- state
 const S=Object.assign({song:'jingle',view:'fall',mode:'wait',hands:'r',speed:70,names:'abc',hints:true,keys:true,coach:true,look:''},load('set',{}));
 if(!['abc','sa','off'].includes(S.names))S.names=S.names===false?'off':'abc';
-let own=load('own',[]),best=load('best',{}),song,notes=[],rests=[],steps=[],i=0,pos=0,running=false,loop=false,loopBar=1,start=0,end=0,stats={},total={},missed={},dirty=true,finished=false,lo=48,hi=84,lastClick=null,micOn=false;
+let own=load('own',[]),best=load('best',{}),song,notes=[],rests=[],steps=[],i=0,pos=0,running=false,loop=false,loopBar=1,start=0,end=0,stats={},total={},missed={},dirty=true,finished=false,tucked=false,lo=48,hi=84,lastClick=null,micOn=false;
 const keep=()=>save('set',S),bpb=()=>song.bar,barOf=b=>Math.floor(b/bpb()+1e-6)+(song.pick?0:1),barStart=n=>(n-(song.pick?0:1))*bpb(),bps=()=>song.bpm*S.speed/6000;
 const all=()=>SONGS.concat(own),curStep=()=>S.mode=='wait'?steps[i]:steps.find(s=>s.b>=pos-.05);
 function setSong(id){const was=song;song=all().find(s=>s.id==id)||SONGS[0];S.song=song.id;
@@ -252,7 +252,7 @@ function press(m,src){let good=null;dirty=true;
  else good={h:m<60?'l':'r'};
  const k=$('k'+m);if(k){const c=good?'down':'oops';k.classList.add(c);if(good&&good.h=='l')k.classList.add('l');setTimeout(()=>{k.classList.remove(c);hint()},good?200:380)}
  if(src=='touch')tone(m,good&&good.d?good.d/bps():.8);hint();marks()}
-function finish(){finished=true;running=false;if(S.mode!='listen')pushDays();let ok=0,bad=0,worst=0,wr=0;for(const k in stats){const s=stats[k];ok+=s.ok;bad+=s.bad;const r=s.bad/(s.ok+s.bad);if(r>wr){wr=r;worst=+k}}
+function finish(){finished=true;tucked=false;running=false;if(S.mode!='listen')pushDays();let ok=0,bad=0,worst=0,wr=0;for(const k in stats){const s=stats[k];ok+=s.ok;bad+=s.bad;const r=s.bad/(s.ok+s.bad);if(r>wr){wr=r;worst=+k}}
  if(S.mode=='listen'){ui();$('say').textContent='End of song';$('tip').textContent='Wait for note pauses at every note until it is right';acts([['Try it',()=>set('mode','wait')]]);return}
  const pc=Math.round(100*ok/Math.max(1,ok+bad)),hard=Object.entries(missed).sort((a,b)=>b[1]-a[1])[0],key=song.id+'-'+S.hands;if(!(best[key]>=pc)){best[key]=pc;save('best',best)}
  $('nm').textContent=pc+'%';$('hand').innerHTML='';$('say').textContent=(S.mode=='wait'?'right first time. ':'played in time. ')+(pc>=95?'Really solid.':pc>=75?'Nearly there.':'A good first pass.');
@@ -334,7 +334,7 @@ function frame(t){const dt=Math.min(.1,(t-last)/1000);last=t;
 // ---- controls
 function ui(){for(const g of['view','mode','hands'])for(const b of $(g).children){b.setAttribute('aria-pressed',b.dataset.v==S[g]);if(g=='hands')b.disabled=b.dataset.v=='b'?!(song.r&&song.l):!song[b.dataset.v];b.style.opacity=b.disabled?.4:1}
  for(const b of $('names').children)b.setAttribute('aria-pressed',b.dataset.v==S.names);$('names').parentElement.hidden=!!song.drill;$('hints').setAttribute('aria-pressed',S.hints);$('loop').setAttribute('aria-pressed',loop);$('loop').textContent=loop?`Repeating bar ${loopBar} - stop`:'Repeat this bar';$('one').hidden=!!song.drill;$('one').firstChild.textContent=loop?'Repeating bar '+loopBar:'Practise one bar';
- $('songBtn').textContent=song.t;$('speed').value=S.speed;$('speedV').textContent=S.speed+'%';const gl=S.mode=='wait'?['Start over','rotate-left']:running?['Pause','pause']:['Play','play'];if($('go').title!=gl[0]){$('go').title=gl[0];$('go').setAttribute('aria-label',gl[0]);$('go').innerHTML=`<i class="fas fa-${gl[1]}"></i>`}$('keys').hidden=!S.keys;$('keysBtn').setAttribute('aria-pressed',S.keys);$('speedRow').hidden=S.mode=='wait';document.body.classList.toggle('min',!S.coach&&!finished);$('coachBtn').setAttribute('aria-pressed',S.coach);$('fold').title=S.coach?'Hide the coach':'Show the coach';$('fold').setAttribute('aria-label',$('fold').title);$('letters').hidden=S.view!='letters';cv.hidden=S.view=='letters';$('mode').parentElement.hidden=$('hands').parentElement.hidden=$('view').parentElement.hidden=!!song.drill;dirty=true;keep()}
+ $('songBtn').textContent=song.t;$('speed').value=S.speed;$('speedV').textContent=S.speed+'%';const gl=S.mode=='wait'?['Start over','rotate-left']:running?['Pause','pause']:['Play','play'];if($('go').title!=gl[0]){$('go').title=gl[0];$('go').setAttribute('aria-label',gl[0]);$('go').innerHTML=`<i class="fas fa-${gl[1]}"></i>`}$('keys').hidden=!S.keys;$('keysBtn').setAttribute('aria-pressed',S.keys);$('speedRow').hidden=S.mode=='wait';const open=finished?!tucked:S.coach;document.body.classList.toggle('min',!open);$('coachBtn').setAttribute('aria-pressed',S.coach);$('fold').title=open?'Hide the coach':'Show the coach';$('fold').setAttribute('aria-label',$('fold').title);$('letters').hidden=S.view!='letters';cv.hidden=S.view=='letters';$('mode').parentElement.hidden=$('hands').parentElement.hidden=$('view').parentElement.hidden=!!song.drill;dirty=true;keep()}
 function set(k,v){S[k]=v;if(k=='hands')build();else if(k=='mode')restart();else{ui();hint();marks()}}
 for(const g of['view','mode','hands'])$(g).onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)set(g,b.dataset.v)};
 $('names').onclick=e=>{const b=e.target.closest('button');if(b){missed={};S.names=b.dataset.v;letters();ui();hint();if(!finished)coach()}};$('hints').onclick=()=>set('hints',!S.hints);
@@ -347,7 +347,8 @@ $('veil').onclick=()=>panels.forEach(d=>d.open&&d.close());
 document.addEventListener('keydown',e=>{if(e.key=='Escape')$('veil').onclick()});
 $('reset').onclick=()=>{Object.assign(S,{view:'fall',mode:'wait',hands:'r',speed:70,names:'abc',hints:true,keys:true,coach:true});loop=false;if(micOn)micToggle();setSong(S.song)};$('heard').onclick=()=>micToggle();
 const micSay=x=>{$('mic').textContent=micOn?'Microphone':x;$('heard').lastChild.textContent=x.startsWith('Heard ')?x.slice(6):'';$('heard').hidden=!micOn};
-$('fold').onclick=$('coachBtn').onclick=()=>set('coach',!S.coach);$('mini').onclick=()=>set('coach',true);
+// The result always opens the bar, so after a song hiding it is separate from the saved coach setting
+$('fold').onclick=$('mini').onclick=()=>{if(finished){tucked=!tucked;ui()}else set('coach',!S.coach)};$('coachBtn').onclick=()=>{tucked=S.coach;set('coach',!S.coach)};
 const mirror=()=>{const s=steps[i];$('mini').firstChild.textContent=$('nm').textContent;$('mini').lastChild.textContent=$('say').textContent+(song&&song.drill&&s&&s.err?' '+$('tip').textContent:'')},sayObs=new MutationObserver(mirror);for(const k of['nm','say','tip'])sayObs.observe($(k),{childList:true,characterData:true,subtree:true});
 $('keysBtn').onclick=()=>{set('keys',!S.keys);if(!S.keys&&!micOn&&S.mode!='listen')$('tip').textContent='Keys hidden. Turn on the microphone to follow a real piano, or show the keys again.';else if(S.keys)coach()};
 const isDark=()=>{const a=document.documentElement.dataset.look||document.documentElement.dataset.theme;return a?a=='dark':matchMedia('(prefers-color-scheme:dark)').matches};
