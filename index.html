@@ -125,8 +125,8 @@ claude-share:not([hidden]){display:flex;flex:1 1 20px}.sw claude-share button{wi
 #plugged{color:var(--rh)}#plugged svg{width:23px;display:block}#bk{border-top:1px solid var(--line);padding-top:16px}#bkBox{margin-top:12px}#bkGo{width:100%}#bkS{margin:10px 0 0!important}#bkS:empty{display:none}
 /* Navbar width follows spanSense: two thirds of the screen, up to 1190px. The coach bar lines up with it, Options stays at the right edge of the screen */
 @media(min-width:861px){:root{--w:min(1190px,max(67%,min(100% - 32px,965px)))}header,#coach{left:0;right:0;margin-inline:auto;width:var(--w)}}
-/* The greeting sits left of the navbar. Without room for it, the coach says it instead */
-#hi{display:none}@media(min-width:1100px){.hi{--w:min(1190px,max(67%,min(100% - 300px,965px)))}#hi{position:absolute;z-index:20;top:14px;right:calc(50% + var(--w)/2 + 10px);max-width:calc((100% - var(--w))/2 - 26px);height:64px;line-height:62px;padding:0 16px;border:1px solid var(--edge);border-radius:32px;background:light-dark(#fff,#283740);box-shadow:var(--shadow);font-size:17px;font-weight:600;font-variant-caps:small-caps;letter-spacing:.03em;color:var(--head);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}}
+/* The greeting sits left of the navbar. It shows only when the whole name fits, from 1100px wide */
+#hi{display:none}@media(min-width:1100px){.hi{--w:min(1190px,max(67%,min(100% - 300px,965px)))}.hi #hi{position:absolute;z-index:20;top:14px;right:calc(50% + var(--w)/2 + 10px);max-width:calc((100% - var(--w))/2 - 26px);height:64px;line-height:62px;padding:0 16px;border:1px solid var(--edge);border-radius:32px;background:light-dark(#fff,#283740);box-shadow:var(--shadow);font-size:17px;font-weight:600;text-transform:lowercase;color:var(--head);white-space:nowrap;overflow:hidden;display:block}}
 </style></head><body>
 <div id="app">
 <div id="hi" hidden></div><header><h1><svg viewBox="16 15 68 70" aria-hidden="true"><path d="M26,40 V60 M38,28 V72 M50,20 V80 M62,33 V67 M74,41 V59" transform="translate(50 50) skewX(-12) translate(-50 -50)"/></svg>aria</h1><button id="songBtn">Choose a song</button><button id="go" class="go"></button><button id="mini" title="Show the coach"><b></b><span></span></button><span class="grow"></span><button id="heard" hidden aria-label="Turn the microphone off" title="Turn the microphone off"><i class="fas fa-microphone"></i><span></span></button><button class="ic" id="plugged" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM4 6v12h3.500v-5H6.500V6ZM9.500 6v7H8.700v5h6.600v-5h-.8V6ZM17.500 6v7h-1v5H20V6Z"/></svg></button><button class="ic" id="run"><i class="fas fa-fire"></i><span></span></button><button class="ic" id="look"></button><button class="ic" id="optBtn" aria-label="Options" title="Options"><i class="fas fa-sliders"></i></button><button class="ic" id="acc" aria-label="Account" title="Account"><i class="fas fa-user-circle"></i></button></header>
@@ -258,11 +258,10 @@ function logView(){const now=new Date(),k=ymd(now),run=runLen(),ks=[...new Set([
   $('logS').textContent=many(y.filter(done).length,'day')+(wks==52?' in the last year':` in ${wks} weeks`);$('logD').textContent=b?`Best month: ${MON[b[0].slice(5)-1]}, ${many(b[1],'day')}`:'';
   wave(v,7,x=>x>0,short(y[0]),'This week',`Days practised in each of the last ${wks} weeks`)}}
 $('span').onclick=e=>{const b=e.target.closest('button');if(b){span=b.dataset.v;logView()}};
-let whoami=null,called=String(load('name','')),hello=false;
-// Greets by name beside the navbar. On a screen too narrow for that the coach says it when aria opens, with where the streak stands, until the first note
-const greet=()=>{const n=called||(whoami||'').trim().split(/\s+/)[0];$('hi').textContent=n?'Hi, '+n:'';$('hi').hidden=!n;document.documentElement.classList.toggle('hi',!!n);if(!hello&&!fresh())return;if(!n||innerWidth>=1100){if(hello)coach();return}const k=ymd(new Date()),run=runLen(),left=many(GOAL-got(k),got(k)?'more right note':'right note');hello=true;$('say').textContent='Hi, '+n;$('tip').textContent=done(k)?`Today is done, ${many(run,'day')} in a row.`:run?`${left} today makes it ${run+1} days in a row.`:`${left} today starts a streak.`};
+let whoami=null,called=String(load('name',''));
+// Greets by name beside the navbar, only where the whole name fits
+const greet=()=>{const n=called||(whoami||'').trim().split(/\s+/)[0],h=$('hi'),c=document.documentElement.classList;h.textContent=n?'Hi, '+n:'';h.hidden=!n;c.toggle('hi',!!n);if(n&&(!h.offsetWidth||h.scrollWidth>h.clientWidth))c.remove('hi')};
 $('meN').oninput=()=>{called=$('meN').value.trim();save('name',called);greet()};$('meN').onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();$('me').close()}};
-const fresh=()=>!running&&!finished&&!Object.keys(stats).length;
 const meView=()=>{const ks=new Set([days,...Object.values(other)].flatMap(Object.keys).filter(done)),b=new Set(Object.keys(best).map(k=>k.replace(/-[rlb]$/,'')));$('meN').value=called;$('meN').placeholder=whoami||'Add a name';$('meS').textContent=cloud?'Songs and practice days sync across devices':'Saved on this device only';
  $('meL').innerHTML=[['Current streak',runLen()+(runLen()==1?' day':' days')],['Days practised',ks.size],['Songs finished',all().filter(s=>b.has(s.id)).length],['Songs added',own.length]].map(([a,v])=>`<div><dt>${a}</dt><dd>${v}</dd></div>`).join('')};$('acc').onclick=()=>{meView();$('bkBox').hidden=true;$('bkS').textContent='';panel($('me'))};$('meX').onclick=()=>$('me').close();
 $('run').onclick=()=>{span='Week';logView();panel($('log'))};$('logX').onclick=()=>$('log').close();document.addEventListener('visibilitychange',()=>document.hidden?pushDays():streak());
@@ -293,7 +292,7 @@ function staffPos(n){const tr=n.h=='r',p=n.st-(tr?30:18),o=['first','second','th
  return p%2?`in the ${o[(p-1)/2]} space up (${tr?'F A C E':'A C E G: All Cows Eat Grass'})`:`on the ${o[p/2]} line up (${tr?'E G B D F: Every Good Boy Deserves Football':'G B D F A: Good Boys Deserve Fun Always'})`}
 function hand(n){const hs=[62,92,102,94,72];let s='';for(let f=1;f<=5;f++){const x=n.h=='r'?(f-1)*24:(5-f)*24,h=hs[f-1],on=f==n.f;s+=`<rect class="${on?'on':''}" x="${x+2}" y="${112-h}" width="20" height="${h}" rx="10"/><text class="${on?'t':''}" x="${x+12}" y="${130-h}">${f}</text>`}
  return s+`<path d="M2 88H118V104Q118 120 100 120H20Q2 120 2 104Z"/>`}
-function coach(wrong){hello=false;const s=curStep();if(!s||finished)return;const n=s.ns.find(n=>!n.hit)||s.ns[0],d=song.drill;
+function coach(wrong){const s=curStep();if(!s||finished)return;const n=s.ns.find(n=>!n.hit)||s.ns[0],d=song.drill;
  $('big').className=n.h=='l'?'l':'';const hide=d&&!(s.err>1);$('nm').textContent=hide?'?':nm(n);$('hand').innerHTML=n.f&&!d?hand(n):'';$('hand').style.display=n.f&&!d?'':'none';
  const who=n.h=='r'?'Right hand':'Left hand',beats=n.d==1?'one beat':n.d<1?({.5:'half a beat',.25:'a quarter of a beat'}[n.d]||'less than half a beat'):n.d+' beats';
  if(wrong!=null){const df=n.m-wrong,ab=Math.abs(df);$('say').textContent=`That was ${lab(wrong)}. `+(ab==12?`Right letter, but one octave too ${df>0?'low':'high'}.`:`Go ${ab<3?'a touch':ab<6?'a little':'further'} to the ${df>0?'right':'left'}.`)}
@@ -387,7 +386,7 @@ function look(){if(S.look)document.documentElement.dataset.look=S.look;const dk=
 $('look').onclick=()=>{S.look=isDark()?'light':'dark';keep();look()};
 $('speed').oninput=e=>{S.speed=+e.target.value;ui()};
 $('go').onclick=()=>{audio();if(S.mode=='wait'||finished){const f=finished;if(song.drill)return setSong(song.id);restart();if(!f||S.mode=='wait')return}
- running=!running;if(hello)coach();if(running&&pos<=(loop?barStart(loopBar):start)+.001){lastClick=null;pos-=S.mode=='time'?bpb()*(bpb()<2?2:1):Math.min(1,bpb());if(S.mode=='time')$('say').textContent='Counting in - play when the notes reach the '+(S.view=='fall'?'keys':'marker')}ui()};
+ running=!running;if(running&&pos<=(loop?barStart(loopBar):start)+.001){lastClick=null;pos-=S.mode=='time'?bpb()*(bpb()<2?2:1):Math.min(1,bpb());if(S.mode=='time')$('say').textContent='Counting in - play when the notes reach the '+(S.view=='fall'?'keys':'marker')}ui()};
 $('loop').onclick=()=>{const w=loopBar;loop=!loop;restart();if(!loop){goBar(w)}$('one').open=false};document.addEventListener('pointerdown',e=>{if(innerWidth>860&&!$('one').contains(e.target))$('one').open=false});
 function goBar(b){if(loop){loopBar=b;return restart()}if(finished)restart();i=Math.max(0,steps.findIndex(s=>barOf(s.b)==b));clear(barStart(b),1e9);for(const k in stats)if(+k>=b)delete stats[k];pos=S.mode=='wait'?pos:barStart(b);hint();coach();dirty=true}
 $('bars').onclick=e=>{const b=e.target.closest('button');if(b)goBar(+b.dataset.b)};
@@ -494,10 +493,10 @@ $('bkGo').onclick=()=>{let x;try{x=JSON.parse($('bkT').value);if(x.aria!=1)throw
  for(const [k,v] of Object.entries(x.days||{}))if(/^\d{4}-\d\d-\d\d$/.test(k)&&v>got(k)&&v<1e6)days[k]=(days[k]||0)+Math.round(v)-got(k);
  if(!called&&typeof x.name=='string'){called=x.name.trim().slice(0,24);save('name',called);greet()}
  save('own',own);save('best',best);save('days',days);pushDays();streak();list();meView();$('bkBox').hidden=true;$('bkS').textContent='Backup added'+(n?`, ${many(n,'song')}`:'')};
-let rw=innerWidth;addEventListener('resize',()=>{if(innerWidth!=rw){rw=innerWidth;keyboard()}});
+let rw=innerWidth;addEventListener('resize',()=>{greet();if(innerWidth!=rw){rw=innerWidth;keyboard()}});
 window.pcTest={pitch,parse,SONGS,sargam,grid,midi,readText};
-look();streak();setSong(S.song);frame.s=curStep();greet();requestAnimationFrame(frame);
-document.fonts?.load('40px "Noto Music"','𝄞𝄢𝄽♯').then(()=>dirty=true).catch(()=>{});document.fonts?.ready.then(()=>dirty=true);
+look();streak();setSong(S.song);greet();requestAnimationFrame(frame);
+document.fonts?.load('40px "Noto Music"','𝄞𝄢𝄽♯').then(()=>dirty=true).catch(()=>{});document.fonts?.ready.then(()=>{dirty=true;greet()});
 }
 </script><script>{
 // Works offline, keeps saved practice from being cleared, and keeps the screen on while aria is open
