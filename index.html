@@ -770,9 +770,11 @@ new ResizeObserver(still1).observe($('deck'));document.addEventListener('visibil
 let rw=innerWidth;addEventListener('resize',()=>{greet();if(innerWidth!=rw){rw=innerWidth;keyboard()}});
 // ---- voice: names what is sung or hummed, and turns it into a song. The sound stays in memory and is never saved or sent
 (()=>{
+// Quieter than this is never a note. Between here and LOUD it has to stand out from the room (see gate)
+const QUIET=.0004,LOUD=.004;
 // Pitch of one short window, as a decimal key number (60 = middle C). YIN, as in aria, on a half-rate signal
 function pitch(b,sr){const N=1000,mx=Math.min(b.length-N-1,Math.floor(sr/62)),mn=Math.max(2,Math.floor(sr/2150));let e=0,sum=0;const d=new Float32Array(mx+2);
- for(let k=0;k<N;k++)e+=b[k]*b[k];const r=Math.sqrt(e/N);if(r<.004)return{r,m:null};
+ for(let k=0;k<N;k++)e+=b[k]*b[k];const r=Math.sqrt(e/N);if(r<QUIET)return{r,m:null};
  for(let t=1;t<=mx;t++){let s=0;for(let k=0;k<N;k++){const q=b[k]-b[k+t];s+=q*q}sum+=s;d[t]=s*t/(sum||1)}
  for(let t=mn;t<mx;t++)if(d[t]<.16){while(t+1<mx&&d[t+1]<d[t])t++;const a=d[t-1],c=d[t],z=d[t+1],o=(a-z)/(2*(a-2*c+z)||1);return{r,m:69+12*Math.log2(sr/(t+o)/440)}}
  return{r,m:null}}
@@ -782,14 +784,16 @@ function windowAt(x,end,sr){const k=sr>32000?2:1,b=new Float32Array(WIN);let j=e
 const med=a=>{const s=[...a].sort((x,y)=>x-y);return s[s.length>>1]};
 // Turns a stream of pitches into notes
 class Ear{
- constructor(kind){this.kind=kind;this.f=[];this.notes=[];this.cur=null;this.away=[];this.gap=0;this.low=1;this.top=0;this.r3=[]}
- push(t,m,r){
+ constructor(kind){this.kind=kind;this.f=[];this.notes=[];this.cur=null;this.away=[];this.gap=0;this.low=1;this.top=0;this.r3=[];this.room=[]}
+ // The quietest moment of the last six seconds is the room. A steady hum or fan sets it, so it is not taken for a note
+ gate(t,r){const q=this.room;while(q.length&&q[q.length-1][1]>=r)q.pop();q.push([t,r]);while(q[0][0]<t-6)q.shift();return Math.min(LOUD,Math.max(QUIET,q[0][1]*2.5))}
+ push(t,m,r){if(r<this.gate(t,r))m=null;
   if(m!=null){this.r3.push(m);if(this.r3.length>3)this.r3.shift();if(this.r3.length==3)m=med(this.r3)}else this.r3=[];
   this.f.push([t,m,r]);const c=this.cur,piano=this.kind=='piano';
   if(m==null){if(c&&t-c.z>.08)this.end();return}
   if(!c)return this.begin(t,m,r);
   // the same note again: the sound dips and comes back
-  if(t-c.a>.11&&r>this.low*(piano?1.45:1.7)&&(piano||this.low<this.top*.6)&&r>.008){this.end();return this.begin(t,m,r)}
+  if(t-c.a>.11&&r>this.low*(piano?1.45:1.7)&&(piano||this.low<this.top*.6)&&r>Math.min(.008,this.gate(t,r)*2)){this.end();return this.begin(t,m,r)}
   if(r>=this.top)this.top=this.low=r;else this.low=Math.min(this.low,r);
   const mid=med(c.p.slice(-15));
   if(Math.abs(m-mid)<.65){c.p.push(m);c.z=t;this.away=[]}
@@ -853,8 +857,8 @@ function stop(still){job++;if(!live)return;const l=live;l.ear.end();live=null;cl
 function record(st,snd){if(!window.MediaRecorder)return null;try{const r=new MediaRecorder(st),c=[];r.ondataavailable=e=>c.push(e.data);r.onstop=async()=>{try{const b=await audio().decodeAudioData(await new Blob(c,{type:r.mimeType}).arrayBuffer());snd.x=b.getChannelData(0);snd.sr=b.sampleRate;if(!live&&T.snd==snd)$('vBack').hidden=false}catch{}};r.start();return r}catch{return null}}
 async function listen(){if(live)return stop();quiet();if(micOn)micToggle();const id=++job;let st;say('Asking for the microphone');
  try{const a=audio();st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});if(id!=job||!on)return st.getTracks().forEach(t=>t.stop());
-  begin('mic');live.stream=st;live.rec=record(st,T.snd);const an=a.createAnalyser();an.fftSize=4096;a.createMediaStreamSource(st).connect(an);const buf=new Float32Array(4096),t0=a.currentTime,ask=P.kind=='piano'?'One note at a time':'Sing, hum or whistle';let was=0,q=0;face('vMic',1,'Stop');say('Listening',ask);
-  live.timer=setInterval(()=>{const t=a.currentTime-t0;if(t-was<.012)return;was=t;an.getFloatTimeDomainData(buf);const w=windowAt(buf,4096,a.sampleRate),p=pitch(w.b,w.sr);hear(t,p.m,p.r);if(p.r>=.004){if(q>=200)$('vHint').textContent=ask;q=0}else if(++q==200)$('vHint').textContent='Very quiet. Closer to the microphone helps';plot();if(t>300)stop()},20)}
+  begin('mic');live.stream=st;live.rec=record(st,T.snd);const an=a.createAnalyser();an.fftSize=4096;a.createMediaStreamSource(st).connect(an);const buf=new Float32Array(4096),t0=a.currentTime,ask=P.kind=='piano'?'One note at a time':'Sing, hum or whistle';let was=0,q=0,loud=0;face('vMic',1,'Stop');say('Listening',ask);
+  live.timer=setInterval(()=>{const t=a.currentTime-t0;if(t-was<.012)return;was=t;an.getFloatTimeDomainData(buf);const w=windowAt(buf,4096,a.sampleRate),p=pitch(w.b,w.sr);hear(t,p.m,p.r);if(live.ear.r3.length){if(q>=200)$('vHint').textContent=ask;q=0}else{loud+=p.r>=.004;if(++q==200)$('vHint').textContent=loud>60?'Sound heard, but no clear note. One voice with no backing works best':'Very quiet. Closer to the microphone helps'}if(!q)loud=0;plot();if(t>300)stop()},20)}
  catch(e){st?.getTracks().forEach(t=>t.stop());if(id==job)say(e.name=='NotFoundError'?'No microphone found':'Microphone not available',e.name=='NotFoundError'?'A recording can be opened instead':'If a question just appeared, allow it and tap again. It can also be switched on in the Chrome site settings')}}
 async function read(x,sr){begin('file');T.snd.x=x;T.snd.sr=sr;const id=job,e=live.ear,h=Math.round(sr*.02);for(let k=h*2,c=0;k<x.length;k+=h){const w=windowAt(x,k,sr),p=pitch(w.b,w.sr);e.push(k/sr,p.m,p.r);if(++c%40==0){say('Reading the recording',Math.round(k/x.length*100)+'%');plot();await new Promise(r=>setTimeout(r));if(id!=job)return}}stop()}
 $('vMic').onclick=listen;
@@ -864,7 +868,7 @@ $('vFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)
 function quiet(){timers.forEach(clearTimeout);timers=[];out.forEach(o=>{try{o.stop()}catch{}});out=[];playAt=-1;face('vBack',0,'Play it back');$('vPiano').textContent='Hear on piano'}
 const at=k=>{playAt=k;const n=T.notes[k],w=$('vRoll'),z=T.notes[T.notes.length-1].z;big(n.n,n.fixed?null:n.c);chips();w.scrollLeft=n.a/Math.max(.1,z)*(w.scrollWidth-w.clientWidth);plot();const c=$('vNotes').children[k];if(c)$('vNotes').scrollTop=c.offsetTop-$('vNotes').offsetTop-40},done1=ms=>timers.push(setTimeout(()=>{quiet();show()},ms));
 $('vBack').onclick=()=>{if($('vBack').classList.contains('on')){quiet();return show()}quiet();sel=-1;show();const {x,sr}=T.snd,a=audio(),b=a.createBuffer(1,x.length,sr),n=a.createBufferSource(),g=a.createGain();b.copyToChannel(x,0);let pk=.02;for(let k=0;k<x.length;k+=3)pk=Math.max(pk,Math.abs(x[k]));g.gain.value=Math.min(8,.7/pk);n.buffer=b;n.connect(g).connect(a.destination);n.start();out.push(n);face('vBack',1,'Stop');T.notes.forEach((o,k)=>timers.push(setTimeout(()=>at(k),o.a*1000)));done1(b.duration*1000+100)};
-$('vPiano').onclick=()=>{if($('vPiano').textContent=='Stop'){quiet();return show()}quiet();sel=-1;audio();$('vPiano').textContent='Stop';const ns=T.notes,t0=ns[0].a;ns.forEach((n,k)=>timers.push(setTimeout(()=>{tone(n.n,n.z-n.a);at(k)},(n.a-t0)*1000+60)));done1((ns[ns.length-1].z-t0)*1000+400)};
+$('vPiano').onclick=()=>{if(/^stop$/i.test($('vPiano').textContent)){quiet();return show()}quiet();sel=-1;audio();$('vPiano').textContent='Stop';const ns=T.notes,t0=ns[0].a;ns.forEach((n,k)=>timers.push(setTimeout(()=>{tone(n.n,n.z-n.a);at(k)},(n.a-t0)*1000+60)));done1((ns[ns.length-1].z-t0)*1000+400)};
 
 const mark=()=>{hist.push([JSON.stringify(T.notes),T]);if(hist.length>60)hist.shift()};
 $('vNotes').onclick=e=>{const b=e.target.closest('[data-i]');if(!b||live)return;const k=+b.dataset.i;quiet();sel=sel==k?-1:k;if(sel>=0)tone(T.notes[k].n,.5);show();$('vNotes').children[k].focus()};
@@ -880,7 +884,7 @@ $('vLearn').onclick=()=>{const s=made();let n=2;const t=s.t;while(own.some(o=>o.
 
 function go(v){if(v==on)return;if(!v){stop(true);quiet();job++;sel=-1}on=v;document.body.classList.toggle('voice',v);$('home').inert=v;$('voiceBtn').setAttribute('aria-pressed',v);$('voiceBtn').title=v?'Back to the songs':'Voice';$('voiceBtn').setAttribute('aria-label',v?'Back to the songs':'Voice');prefs();if(v){if(micOn)micToggle();hush();ready();show()}}
 $('voiceBtn').onclick=()=>{panels.forEach(d=>d.open&&d.close());if(on)return go(false);go(true);if(!T.notes.length)listen()};
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&on){if(live)stop();quiet();show()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&on){const l=live;if(l)stop();quiet();show();if(l&&!T.notes.length)say('Stopped','Listening stops when aria is not on the screen')}});
 voice.go=go;voice.draw=()=>on&&show();voice.test={read,made,get T(){return T}};
 })();
 window.pcTest={voice,example,report,takes:()=>takes,study,scoreOf,home,pitch,parse,SONGS,sargam,grid,midi,readText};
