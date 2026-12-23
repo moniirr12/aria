@@ -244,6 +244,10 @@ body:has(#prog[open]) #hi{visibility:hidden}
 /* The practice card: sound wave first, twelve weeks on the second button */
 #pC .vw{display:flex;gap:2px;margin-top:-8px}#pC .vw button{width:44px;height:44px;padding:0;border-radius:50%;background:none;color:var(--hsoft);display:grid;place-items:center}#pC .vw [aria-pressed=true]{background:light-dark(#fff,#3f5f5b);color:var(--hink)}#pC .vw svg{width:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 #pC .see{display:flex;flex-direction:column;justify-content:center;min-height:214px}#pC .wv svg{display:block;width:100%;max-height:172px}#pC .wv path{fill:none;stroke-width:8;stroke-linecap:round;stroke:light-dark(#d0dcd9,#456561)}#pC .wv .l1{stroke:light-dark(#b0cbc6,#5f857f)}#pC .wv .l2{stroke:light-dark(#4f8280,#8ab4b0)}#pC .wv .now{stroke:var(--lit)}#pC .wv .rest{stroke:light-dark(#8fb0ac,#6f9a95)}#prog .wv p{display:flex;justify-content:space-between;margin-top:6px;font-size:14px;color:var(--hsoft)}
+
+/* The song, play button and note hint belong to the playing screen, so the navbar drops them on full pages */
+body:has(dialog.page[open]) header>:is(#songBtn,#go,#mini){display:none!important}
+body:has(dialog.page[open]) header>.grow{min-height:46px}
 /* Voice: names what is sung, no score and no keys. The microphone in the top bar switches to it and back */
 #voice,#voiceBtn,#vT,#vOpt,#vKindR{display:none}.home #voiceBtn{display:grid}#voiceBtn svg,#heard svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#voiceBtn[aria-pressed=true]{background:light-dark(#2f4a4c,#8ab4b0);color:light-dark(#fff,#1a2428)}.voice #vT{display:inline;font-size:16px;font-weight:500;color:var(--soft)}
 .voice #opts .opt:not(.vk),.voice #reset,.voice #names [data-v=off]{display:none}.voice #vKindR,.voice.vsa #vOpt{display:block}.voice #opts #names{display:flex}#vOpt .dd{margin:0}
