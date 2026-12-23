@@ -64,8 +64,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .w{height:100%;background:light-dark(#fff,#e6ecee);color:#5f6b73;border-right:1px solid #a8b8bf!important;padding-bottom:10px!important}
 .b{height:60%;background:#24363a;color:#fff;z-index:2;padding-bottom:7px!important;font-size:13px!important}
 #keys .next{background:#b9d9d2;color:#1a2428}#keys .next.l{background:#f3d6a6}
-#keys .b.next{background:#2d7a6e;color:#fff}#keys .b.next.l{background:#9a5f10}
+#keys .b.next{background:#7dbdb0;color:#1a2428}#keys .b.next.l{background:#e3b566}
 #keys .down{background:#2d7a6e;color:#fff}#keys .down.l{background:#9a5f10}#keys .oops{background:#c0392b;color:#fff}
+#keys .b.down{background:#2d7a6e;color:#fff}#keys .b.down.l{background:#9a5f10}#keys .w.lift{background:light-dark(#fff,#e6ecee)}#keys .b.lift{background:#24363a}
 #keys em{font:700 17px Inter,sans-serif}
 /* Chrome's own tap highlight is a rectangle over the whole white key, black keys included */
 #keys,#keys button{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}#keys button:focus-visible{outline-offset:-4px}
@@ -434,7 +435,7 @@ function press(m,src){if(atHome)return;let good=null;dirty=true;
  else if(S.mode=='time'&&running){const tol=Math.max(.3*bps(),.12),n=notes.filter(n=>!n.hit&&!n.miss&&(n.m==m||src=='mic'&&Math.abs(n.m-m)==12)&&Math.abs(n.b-pos)<tol).sort((a,b)=>Math.abs(a.b-pos)-Math.abs(b.b-pos))[0];
   if(!n)slip(steps.findIndex(s=>s.b>=pos-.05),m);if(n){good=n;n.hit=true;heard1(n,src);tally(n,true);const e=(pos-n.b)/bps();$('say').textContent=Math.abs(e)<.1?'Right on the beat':e<0?'Right note, a little early':'Right note, a little late'}}
  else good={h:m<60?'l':'r'};
- const k=$('k'+m);if(k){const c=good?'down':'oops';k.classList.add(c);if(good&&good.h=='l')k.classList.add('l');setTimeout(()=>{k.classList.remove(c);hint()},good?200:380)}
+ const k=$('k'+m);if(k)keyDip(k,good?'down':'oops',good&&good.h=='l',good?200:380)
  if(src=='touch')tone(m,good&&good.d?good.d/bps():.8);hint();marks()}
 function finish(){const was=song.drill?[]:path(song,takes,best);finished=true;tucked=false;running=false;if(S.mode!='listen')pushDays();let ok=0,bad=0,worst=0,wr=0;for(const k in stats){const s=stats[k];ok+=s.ok;bad+=s.bad;const r=s.bad/(s.ok+s.bad);if(r>wr){wr=r;worst=+k}}
  if(S.mode=='listen'){ui();$('say').textContent='End of song';$('tip').textContent='Wait for note pauses at every note until it is right';acts([['Try it',()=>set('mode','wait')]]);return}
@@ -633,6 +634,8 @@ function letters(){const g={};notes.forEach((n,k)=>{const b=barOf(n.b);(g[b]=g[b
 let whites=[];const kx=m=>{const w=1/whites.length;if(!isB(m)){return{x:whites.indexOf(m)*w,w}}return{x:(whites.indexOf(m-1)+1)*w-w*.31,w:w*.62}};
 function keyboard(){const ms=notes.map(n=>n.m);lo=Math.floor(Math.min(...ms)/12)*12;hi=Math.ceil(Math.max(...ms)/12)*12;const want=innerWidth>500?24:12;while(hi-lo<want){if(lo>48||hi>=84)lo-=12;else hi+=12}
  whites=[];for(let m=lo;m<=hi;m++)if(!isB(m))whites.push(m);let h='';for(let m=lo;m<=hi;m++){const p=kx(m);h+=`<button id="k${m}" data-m="${m}" class="${isB(m)?'b':'w'}" aria-label="${NAMES[m%12]}${Math.floor(m/12)-1}" style="left:${p.x*100}%;width:${p.w*100}%"></button>`}$('keys').innerHTML=h;hint()}
+const heldFor=ms=>ms-Math.min(140,Math.max(70,ms*.2),ms*.5);
+function keyDip(k,c,left,ms){clearTimeout(k.t1);clearTimeout(k.t2);const again=k.classList.contains(c),on=()=>{k.classList.remove('lift');k.classList.add(c);if(c=='down')k.classList.toggle('l',!!left);k.t2=setTimeout(()=>{k.classList.remove(c);if(S.mode=='listen'){k.classList.add('lift');k.t1=setTimeout(()=>k.classList.remove('lift'),160)}hint()},ms)};k.classList.remove('down','oops');if(again){k.classList.add('lift');k.t1=setTimeout(on,45)}else on()}
 function hint(){const s=curStep(),show=S.hints&&!song.drill&&!finished&&s;for(const k of $('keys').children){const m=+k.dataset.m,n=show&&s.ns.find(n=>n.m==m&&!n.hit);k.classList.toggle('next',!!n);if(!k.classList.contains('down'))k.classList.toggle('l',!!n&&n.h=='l');
   const lb=shown()&&!song.drill&&!isB(m)?lab(m)+(m%12==0&&!inSa()?m/12-1:''):'';const t=(n&&n.f?`<em>${n.f}</em>`:'')+lb;if(k.innerHTML!=t)k.innerHTML=t}}
 // A finger that just misses the key being waited for, by up to 10 pixels, counts as that key
@@ -678,7 +681,7 @@ let last=0;const calm=matchMedia('(prefers-reduced-motion:reduce)');
 function frame(t){const dt=Math.min(.1,(t-last)/1000);last=t;tickClock();
  if(S.mode=='wait'){const g=steps[i]?steps[i].b:end;if(Math.abs(g-pos)>.002){pos=calm.matches?g:pos+(g-pos)*Math.min(1,dt*11);dirty=true}}
  else if(running){const old=pos;pos+=dt*bps();dirty=true;const ck=song.click||1,c=Math.floor(pos/ck+1e-6);if(S.mode=='time'&&c!==lastClick){lastClick=c;click(Math.abs((c*ck/bpb())%1)<.01)}
-  let ch=false;if(S.mode=='listen')for(const n of notes)if(n.b>=old&&n.b<pos){tone(n.m,n.d/bps());const k=$('k'+n.m);k.classList.add('down');k.classList.toggle('l',n.h=='l');setTimeout(()=>{k.classList.remove('down');hint()},Math.max(90,n.d/bps()*800));ch=true}
+  let ch=false;if(S.mode=='listen')for(const n of notes)if(n.b>=old&&n.b<pos){tone(n.m,n.d/bps());const k=$('k'+n.m);keyDip(k,'down',n.h=='l',heldFor(n.d/bps()*1000));ch=true}
   const e=loop?barStart(loopBar+1):end,tol=Math.max(.3*bps(),.12);
   if(S.mode=='time')for(const n of notes)if(!n.hit&&!n.miss&&n.b>=(loop?barStart(loopBar)-.01:0)&&n.b<e-.01&&(n.b<pos-tol||pos>=e)){n.miss=true;tally(n,false);ch=true;$('say').textContent=nm(n)+' slipped past. Keep going, stay with the beat.'}
   const st=curStep();if(st!==frame.s){frame.s=st;ch=true;if(st&&S.mode=='listen')coach();else if(st){const n=st.ns[0];$('big').className=n.h=='l'?'l':'';$('nm').textContent=nm(n);$('hand').innerHTML=n.f?hand(n):'';$('hand').style.display=n.f?'':'none'}}
@@ -840,7 +843,7 @@ $('bkGo').onclick=()=>{let x;try{x=JSON.parse($('bkT').value);if(x.aria!=1)throw
  if(!called&&typeof x.name=='string'){called=x.name.trim().slice(0,24);save('name',called);greet()}
  save('own',own);save('best',best);save('days',days);pushDays();streak();list();meView();$('bkBox').hidden=true;$('bkS').textContent='Backup added'+(n?`, ${many(n,'song')}`:'')};
 // ---- opening screen: one song in a wide card with its tune as a wave, the rest as cards that hang closer to the keys the fewer they use
-let atHome=false,chosen=null,shown1=0,sort1=0,hAt=-1,hTimer=0,cardSet='',keySet='',lastX={};const info=new WeakMap;
+let atHome=false,chosen=null,shown1=0,sort1=0,hAt=-1,hUp=false,hTimer=0,cardSet='',keySet='',lastX={};const info=new WeakMap;
 const SHOW=[['All',44,()=>true],['Short',62,s=>!s.z],['Full pieces',98,s=>s.z]],SORT=[['Fewest keys',(a,b)=>card(a).keys.length-card(b).keys.length||card(a).sec-card(b).sec],['Shortest',(a,b)=>card(a).sec-card(b).sec],['A to Z',(a,b)=>a.t.localeCompare(b.t)]];
 const WHO={jingle:'Pierpont',birthday:'Hill',fair:'Traditional'},clock=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0'),say1=(m,s,o)=>S.names=='sa'?SA[(m-(s.sa||0)+120)%12]:NAMES[m%12]+(o?Math.floor(m/12)-1:'');
 // The tune is the top line of the right hand, or of the left where a song has only that
@@ -876,7 +879,7 @@ function homeDraw(){if(!atHome)return;const list=songs1(),by={};list.forEach(s=>
  const ks=c.keys.map(k=>k.m),lo1=Math.min(...ks),hi1=Math.max(...ks),oct=innerWidth>=1000?4:innerWidth>=640?3:2;let A=oct>2?48:60;if(lo1<A)A=Math.floor(lo1/12)*12;const Z=Math.min(108,Math.max(A+oct*12,Math.ceil(hi1/12)*12)),K=$('hk'),set2=A+'-'+Z+S.names+(S.names=='sa'?s.sa||0:'')+(innerWidth>=640);
  let nw=0;for(let m=A;m<=Z;m++)if(!isB(m))nw++;const kw=innerWidth/nw;K.classList.toggle('thin',kw<30);
  if(set2!=keySet){keySet=set2;let q=0,x='';for(let m=A;m<=Z;m++){const bk=isB(m);x+=`<div data-m="${m}" class="${bk?'bk':m%12?'':'c'}" style="left:${(bk?q-.31:q)*100/nw}%;width:${(bk?.62:1)*100/nw}%${bk?';z-index:1':''}"><i></i><b></b>${bk||S.names=='off'||kw<26&&m%12?'':'<span>'+say1(m,s,1)+'</span>'}</div>`;if(!bk)q++}K.innerHTML=x;K.offsetWidth}
- const most=Math.max(...c.keys.map(k=>k.c));K.classList.toggle('go',hAt>=0);for(const e of K.children){const m=+e.dataset.m,k=c.keys.find(k=>k.m==m),hit=now&&now.m==m;e.classList.toggle('hot',!!hit);e.classList.toggle('use',!!k);e.children[0].style.height=k?34+62*k.c/most+'%':0;put(e.children[1],(hit?now.f:k&&k.f)||'')}
+ const most=Math.max(...c.keys.map(k=>k.c));K.classList.toggle('go',hAt>=0);for(const e of K.children){const m=+e.dataset.m,k=c.keys.find(k=>k.m==m),hit=now&&!hUp&&now.m==m;e.classList.toggle('hot',!!hit);e.classList.toggle('use',!!k);e.children[0].style.height=k?34+62*k.c/most+'%':0;put(e.children[1],(hit?now.f:k&&k.f)||'')}
  const reach=many(ks.length,'key')+', '+say1(lo1,s,1)+' to '+say1(hi1,s,1)+', '+(ks.length<=5&&hi1-lo1<=7&&c.keys.every(k=>k.one)?'the hand stays put':'the hand moves');put($('cap'),now?say1(now.m,s,1)+(now.f?', finger '+now.f:'')+(now.ly?', "'+now.ly.replace(/-$/,'')+'"':''):reach);K.setAttribute('aria-label','Keys used: '+reach);
  const at=$('at');put(at.firstChild,idx+1+' of '+o.length);
  const G=$('show');if(G.children.length==1)G.insertAdjacentHTML('beforeend',SHOW.map(([t,w],k)=>`<button data-k="${k}" style="width:${w}px">${t}</button>`).join(''));[...G.querySelectorAll('button')].forEach((b,k)=>b.setAttribute('aria-pressed',k==shown1));G.firstChild.style.cssText=`left:${SHOW.slice(0,shown1).reduce((n,b)=>n+b[1],0)}px;width:${SHOW[shown1][1]}px`;
@@ -884,7 +887,7 @@ function homeDraw(){if(!atHome)return;const list=songs1(),by={};list.forEach(s=>
 $('deck').onclick=e=>{const b=e.target.closest('.sg');if(b)choose(b.dataset.s)};$('prev').onclick=()=>step1(-1);$('next').onclick=()=>step1(1);
 $('sort').onclick=()=>{sort1=(sort1+1)%SORT.length;homeDraw()};$('show').onclick=e=>{const b=e.target.closest('button');if(!b)return;shown1=+b.dataset.k;const o=order1();if(!o.some(s=>s.id==chosen)){hush();chosen=o[0].id}homeDraw()};
 $('listen').onclick=()=>{if(hTimer){hush();homeDraw();return}const s=all().find(s=>s.id==chosen),c=card(s),beat=60/s.bpm,ln=c.n[c.n.length-1],t0=performance.now();audio();
- const go=()=>{const t=(performance.now()-t0)/1000;if(t>(ln.b+ln.d)*beat)return hush();let k=hAt;while(k+1<c.n.length&&c.n[k+1].b*beat<=t)k++;if(k!=hAt){hAt=k;tone(c.n[k].m,c.n[k].d*beat);homeDraw()}};hTimer=setInterval(go,20);go()};
+ const go=()=>{const t=(performance.now()-t0)/1000;if(t>(ln.b+ln.d)*beat)return hush();let k=hAt;while(k+1<c.n.length&&c.n[k+1].b*beat<=t)k++;const up=k>=0&&(t-c.n[k].b*beat)*1000>=heldFor(c.n[k].d*beat*1000);if(k!=hAt){hAt=k;hUp=false;tone(c.n[k].m,c.n[k].d*beat);homeDraw()}else if(up&&!hUp){hUp=true;homeDraw()}};hTimer=setInterval(go,20);go()};
 $('hk').addEventListener('pointerdown',e=>{const k=e.target.closest('[data-m]');if(k)tone(+k.dataset.m)});
 // A song that was left part way carries on from the same place
 $('play1').onclick=()=>{audio();if(chosen!=song.id||finished)setSong(chosen);home(false)};$('homeBtn').onclick=()=>{panels.forEach(d=>d.open&&d.close());home(true)};
