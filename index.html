@@ -216,6 +216,9 @@ body:has(dialog[open]:not(.page)) header::after{content:'';position:absolute;ins
 @media(min-width:861px){body:has(dialog[open]:not(.page)):not(.home):not(.min) header::after{bottom:-6px}}
 body:has(dialog[open]:not(.page)) :is(header,#hi){pointer-events:none}body:has(dialog[open]:not(.page)) header :is(button,a){pointer-events:auto}
 body:has(dialog[open]:not(.page)) #hi{color:color-mix(in srgb,var(--soft),rgb(26 36 40) var(--dim))!important}
+/* Tooltips in aria's own style */
+#hint{position:fixed;z-index:60;left:0;top:0;max-width:240px;padding:6px 12px;border-radius:14px;background:light-dark(#2f4a4c,#8ab4b0);color:light-dark(#fff,#1a2428);font:500 13px/1.35 Inter,'Segoe UI',sans-serif;text-align:center;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .12s}#hint.on{opacity:1;visibility:visible}
+body:not(.home) #tray .ic[data-tip]::after{content:attr(data-tip)}@media(prefers-reduced-motion:reduce){#hint{transition:none}}
 /* Full pages: Progress and the report on one song. Dialogs like the other panels, drawn edge to edge under the navbar */
 dialog.page{inset:0;width:100%;max-width:none;height:100%;max-height:none;margin:0;border:0;border-radius:0;padding:0 var(--hm) 48px;background:var(--hbg);color:var(--hink)}
 dialog.page>.top{justify-content:flex-start;gap:6px;margin:0 0 6px;padding:calc(var(--nav,78px) + 14px) 0 8px;background:var(--hbg);border:0}dialog.page>.top h2{outline:0;flex:1;border:0;padding:0;font-size:26px;overflow-wrap:anywhere}
@@ -1129,6 +1132,20 @@ look();streak();setSong(S.song);home(true);heal().then(n=>n&&homeDraw());request
 document.fonts?.load('40px "Noto Music"','𝄞𝄢𝄽♯').then(()=>dirty=true).catch(()=>{});document.fonts?.ready.then(()=>{dirty=true;greet()});
 }
 </script><script>{
+// Tooltips: a title is set aside while the mouse is over its button, so the browser's own box never shows, and put back after. Mouse only, touch has none
+const tip=document.createElement('div');tip.id='hint';tip.setAttribute('aria-hidden','true');document.body.append(tip);
+let at=null,wait=0,last=0,seen;
+const place=()=>{const r=at.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight,x=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2)),y=r.bottom+6+h>innerHeight-8?r.top-h-6:r.bottom+6;tip.style.transform=`translate(${Math.round(x)}px,${Math.round(y)}px)`};
+const hide=()=>{clearTimeout(wait);if(tip.classList.contains('on'))last=performance.now();tip.classList.remove('on')};
+const show=()=>{if(!at?.isConnected||at.closest('#tray.open'))return;tip.textContent=at.dataset.tip;place();tip.classList.add('on')};
+const take=e=>{e.dataset.tip=e.title;e.removeAttribute('title')};
+const leave=()=>{hide();if(!at)return;seen.disconnect();if(!at.title)at.title=at.dataset.tip;delete at.dataset.tip;at=null};
+// A button that changes its own name when pressed: the new name waits for the next visit
+seen=new MutationObserver(()=>setTimeout(()=>{if(at?.title){take(at);if(tip.classList.contains('on'))show()}}));
+document.addEventListener('pointerover',e=>{if(e.pointerType!='mouse')return;const t=e.target.closest?.('[title],[data-tip]');if(t==at)return;leave();if(!t||!t.title)return;at=t;take(t);seen.observe(t,{attributes:true,attributeFilter:['title']});wait=setTimeout(show,performance.now()-last<300?0:400)});
+document.documentElement.addEventListener('pointerleave',leave);addEventListener('blur',leave);
+for(const n of ['pointerdown','keydown','wheel'])addEventListener(n,hide,{capture:true,passive:true});addEventListener('scroll',hide,true);
+}</script><script>{
 // Works offline, keeps saved practice from being cleared, and keeps the screen on while aria is open
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 navigator.storage?.persist?.().catch(()=>{});
