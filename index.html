@@ -216,6 +216,7 @@ body:has(dialog[open]:not(.page)) header::after{content:'';position:absolute;ins
 @media(min-width:861px){body:has(dialog[open]:not(.page)):not(.home):not(.min) header::after{bottom:-6px}}
 body:has(dialog[open]:not(.page)) :is(header,#hi){pointer-events:none}body:has(dialog[open]:not(.page)) header :is(button,a){pointer-events:auto}
 body:has(dialog[open]:not(.page)) #hi{color:color-mix(in srgb,var(--soft),rgb(26 36 40) var(--dim))!important}
+button,header,#hi{user-select:none;-webkit-user-select:none}
 /* Tooltips in aria's own style */
 #hint{position:fixed;z-index:60;left:0;top:0;max-width:240px;padding:6px 12px;border-radius:14px;background:light-dark(#2f4a4c,#8ab4b0);color:light-dark(#fff,#1a2428);font:500 13px/1.35 Inter,'Segoe UI',sans-serif;text-align:center;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .12s}#hint.on{opacity:1;visibility:visible}
 body:not(.home) #tray .ic[data-tip]::after{content:attr(data-tip)}@media(prefers-reduced-motion:reduce){#hint{transition:none}}
@@ -910,8 +911,10 @@ function homeDraw(){if(!atHome)return;const list=songs1(),by={};list.forEach(s=>
  const n=w<700?0:Math.min(4,Math.max(2,Math.floor((w-440)/128))),big=w-n*128,ch=Math.min(176,Math.max(136,h*.57)),from=Math.max(0,Math.min(o.length-n-1,idx-(n>>1))),xAt=k=>{k=Math.max(from-1,Math.min(from+n+1,k));return(k-from)*128+(k>idx?big-112:0)};
  $('home').classList.toggle('slim',big<600);$('home').classList.toggle('low',h<260&&n>0);D.style.setProperty('--dh',h+'px');
  const set1=list.map(s=>s.id+(s.up||'')).join();if(set1!=cardSet){cardSet=set1;D.querySelectorAll('.sg').forEach(e=>e.remove());$('sel').before(...list.map(s=>{const e=document.createElement('button'),q=document.createElement('span');e.className='sg';e.dataset.s=s.id;q.innerHTML='<b></b><i style="font-style:normal"></i>';q.firstChild.textContent=s.t.replace(', complete','').replace(', first movement','').replace('Gymnopédie','Gymno\u00adpédie').replace('Entertainer','Enter\u00adtainer').replace('Arabesque','Arab\u00adesque');e.append(q);e.setAttribute('aria-label',s.t+', '+many(card(s).keys.length,'key')+', '+clock(card(s).sec));return e}))}
+ // Cards a filter leaves out drop away, but never past the bottom of the page: that would bring up a scroll bar
+ const drop=h+Math.min(116,$('hk').offsetTop+$('hk').offsetHeight-D.offsetTop-h-ch);
  const nk=list.map(s=>Math.sqrt(card(s).keys.length)),low=Math.min(...nk),high=Math.max(...nk);
- for(const e of D.querySelectorAll('.sg')){const x=by[e.dataset.s],k=o.indexOf(x),on=x==s,seen=on||k>=from&&k<=from+n,left=k<0?lastX[x.id]??w:(lastX[x.id]=xAt(k)),y=on?0:k<0?h+116:(h-ch)*(1-(Math.sqrt(card(x).keys.length)-low)/(high-low||1));
+ for(const e of D.querySelectorAll('.sg')){const x=by[e.dataset.s],k=o.indexOf(x),on=x==s,seen=on||k>=from&&k<=from+n,left=k<0?lastX[x.id]??w:(lastX[x.id]=xAt(k)),y=on?0:k<0?drop:(h-ch)*(1-(Math.sqrt(card(x).keys.length)-low)/(high-low||1));
   e.classList.toggle('out',!seen);e.classList.toggle('gone',k<0);e.classList.toggle('on',on);e.tabIndex=on?-1:0;put(e.querySelector('i'),sort1==1?clock(card(x).sec):many(card(x).keys.length,'key'));
   e.style.cssText=`left:${left}px;top:${y}px;width:${on?big:112}px;height:${on?h:ch}px;--d:${on?0:Math.max(0,Math.min(n,k-from))*25}ms`}
  const P=$('sel');P.style.left=xAt(idx)+'px';P.style.width=big+'px';put(P.querySelector('h2'),s.t);put(P.querySelector('p'),(own.includes(s)?'Added song':WHO[s.id]||s.s.split(/[,(]/)[0].trim())+', '+many(c.count,'note')+', '+clock(c.sec));
