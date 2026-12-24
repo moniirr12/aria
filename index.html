@@ -204,7 +204,7 @@ dialog.page{--bad:light-dark(#b8505a,#f0a3a3)}#rep h3{margin:0;font-size:20px;li
 .dd>div{display:none;position:absolute;z-index:5;top:calc(100% + 6px);left:0;right:0;max-height:240px;overflow:hidden auto;overscroll-behavior:contain;border:1px solid light-dark(#e9edf2,#3e525e);border-radius:14px;background:light-dark(#fff,#2f3e48);box-shadow:0 12px 28px rgba(0,0,0,.16)}.dd.open>div{display:block}.dd.up>div{top:auto;bottom:calc(100% + 6px)}
 .dd p{margin:0;min-height:44px;display:flex;align-items:center;padding:0 14px;font-size:16px;color:light-dark(#4d5960,#c5d3d9);cursor:pointer;border-bottom:1px solid light-dark(#e9edf2,#3e525e)}.dd p:last-child{border:0}.dd p:hover,.dd p.on{background:light-dark(#eef4f2,#3a6b62);color:light-dark(#2c5a57,#fff)}.dd p[aria-selected=true]{font-weight:600}
 /* Plain navbar: no floating bar, the logo and icons sit on the page, lined up with the content. A strip in the page colour behind it keeps the falling notes from running through the buttons */
-header,.home header{background:none;border:0;border-radius:0;box-shadow:none;padding:8px 0}
+header,.home header{background:none;border:0;border-radius:0;box-shadow:none;padding:8px 0;min-height:64px}
 header::before{content:'';position:absolute;z-index:-1;inset:-14px 0 0;background:var(--strip,var(--paper));box-shadow:0 0 0 100vmax var(--strip,var(--paper));clip-path:inset(0 -100vmax)}.home header::before,body:has(dialog.page[open]) header::before{--strip:var(--hbg)}
 @media(min-width:861px){body:not(.home):not(.min) header::before{bottom:-6px}}
 #acc,#navMore{margin-right:-10px}
