@@ -210,6 +210,12 @@ header::before{content:'';position:absolute;z-index:-1;inset:-14px 0 0;backgroun
 #acc,#navMore{margin-right:-10px}
 @media(max-width:860px){header,.home header{left:var(--hm);right:var(--hm);padding:8px 0}}
 @media(min-width:1100px){.hi #hi,.home.hi #hi{z-index:21;border:0;background:none;box-shadow:none;height:64px;line-height:64px;padding:0 14px;font-weight:500;color:var(--soft)}}
+/* With a panel open the navbar dims with the rest of the page. Its buttons still work, and a tap beside them closes the panel */
+body:has(dialog[open]:not(.page)){--dim:50%}body:has(#opts[open]){--dim:18%}
+body:has(dialog[open]:not(.page)) header::after{content:'';position:absolute;inset:-14px 0 0;pointer-events:none;background:rgb(26 36 40/var(--dim));box-shadow:0 0 0 100vmax rgb(26 36 40/var(--dim));clip-path:inset(0 -100vmax)}
+@media(min-width:861px){body:has(dialog[open]:not(.page)):not(.home):not(.min) header::after{bottom:-6px}}
+body:has(dialog[open]:not(.page)) :is(header,#hi){pointer-events:none}body:has(dialog[open]:not(.page)) header :is(button,a){pointer-events:auto}
+body:has(dialog[open]:not(.page)) #hi{color:color-mix(in srgb,var(--soft),rgb(26 36 40) var(--dim))!important}
 /* Full pages: Progress and the report on one song. Dialogs like the other panels, drawn edge to edge under the navbar */
 dialog.page{inset:0;width:100%;max-width:none;height:100%;max-height:none;margin:0;border:0;border-radius:0;padding:0 var(--hm) 48px;background:var(--hbg);color:var(--hink)}
 dialog.page>.top{justify-content:flex-start;gap:6px;margin:0 0 6px;padding:calc(var(--nav,78px) + 14px) 0 8px;background:var(--hbg);border:0}dialog.page>.top h2{outline:0;flex:1;border:0;padding:0;font-size:26px;overflow-wrap:anywhere}
